@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/bmatcuk/doublestar/v4"
-	"github.com/dlclark/regexp2"
+	"github.com/dlclark/regexp2/v2"
 	log "github.com/sirupsen/logrus"
 	"gopkg.in/yaml.v3"
 )
@@ -449,7 +449,7 @@ func stepsToTrigger(files []string, watch []WatchConfig, skipOnNoChanges bool) (
 // If useRegex is true, p is treated as a regexp2 regular expression.
 func matchPath(p string, f string, useRegex bool) (bool, error) {
 	if useRegex {
-		re, err := regexp2.Compile(p, 0)
+		re, err := regexp2.Compile(p)
 		if err != nil {
 			if strings.Contains(p, "*") {
 				return false, fmt.Errorf("regex path matching failed for %q: %v (glob syntax is not supported when regex_paths is true)", p, err)
@@ -459,7 +459,7 @@ func matchPath(p string, f string, useRegex bool) (bool, error) {
 		re.MatchTimeout = 5 * time.Second
 		match, err := re.MatchString(f)
 		if err != nil {
-			return false, fmt.Errorf("regex path matching failed: %v", err)
+			return false, fmt.Errorf("regex path matching failed for %q on file %q: %v", p, f, err)
 		}
 		return match, nil
 	}

@@ -1504,6 +1504,21 @@ func TestRegexPaths(t *testing.T) {
 			},
 			Expected: []Step{},
 		},
+		"matches path using \\Q...\\E literal quoting": {
+			ChangedFiles: []string{
+				"src/c++/main.cc",
+			},
+			WatchConfigs: []WatchConfig{
+				{
+					Paths:      []string{`^\Qsrc/c++/\E.*\.cc$`},
+					RegexPaths: true,
+					Steps:      []Step{{Trigger: "service-1"}},
+				},
+			},
+			Expected: []Step{
+				{Trigger: "service-1"},
+			},
+		},
 	}
 
 	for name, tc := range testCases {
