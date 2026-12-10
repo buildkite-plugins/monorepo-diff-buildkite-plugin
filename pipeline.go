@@ -459,7 +459,7 @@ func matchPath(p string, f string, useRegex bool) (bool, error) {
 		re.MatchTimeout = 5 * time.Second
 		match, err := re.MatchString(f)
 		if err != nil {
-			return false, fmt.Errorf("regex path matching failed: %v", err)
+			return false, fmt.Errorf("regex path matching failed for %q on file %q: %v", p, f, err)
 		}
 		return match, nil
 	}
