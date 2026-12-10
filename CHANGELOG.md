@@ -6,11 +6,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-* Add `skip_on_no_changes` to emit unmatched steps with a `skip` reason instead of omitting them, so `depends_on` references to them still resolve [#192](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/192) ([Megh03](https://github.com/Megh03))
+## [v1.13.0](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/compare/v1.12.1...v1.13.0) (2026-12-10)
 
 ### Changed
 * Migrate `regex_paths` matching to github.com/dlclark/regexp2 v2 and include the pattern and file in regex match errors [#240](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/240) ([petetomasik](https://github.com/petetomasik))
+  * regexp2 v2 limits each match's backtracking stack to 100,000 slots. A `regex_paths` pattern that exceeds it now fails the pipeline upload with `regexp2: maximum backtracking stack size exceeded`. Only patterns that check many lookarounds at every character of a very long path can reach this limit. Common patterns such as `.*`, character classes, and anchored lookaheads are unaffected.
+  * regexp2 v2 also accepts syntax that v1 rejected, such as `\Q...\E` literal quoting and possessive quantifiers.
+* Update module github.com/bmatcuk/doublestar/v4 to v4.10.7 [#223](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/223) [#230](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/230) [#236](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/236) ([renovate[bot]](https://github.com/apps/renovate))
+* Update go toolchain directive to v1.27.4 [#232](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/232) ([renovate[bot]](https://github.com/apps/renovate))
+* Update goreleaser/goreleaser Docker tag to v2.20.5 [#229](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/229) [#233](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/233) [#234](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/234) [#238](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/238) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin aws-assume-role-with-web-identity to v1.8.2 [#228](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/228) [#231](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/231) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin plugin-linter to v4.1.0 [#227](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/227) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin ossf-scorecard to v1.2.0 [#235](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/235) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin docker to v5.15.0 [#237](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/237) ([renovate[bot]](https://github.com/apps/renovate))
+
+## [v1.12.1](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/compare/v1.12.0...v1.12.1) (2026-10-21)
+
+### Changed
+* Remove unconditional allow_build block from CI [#222](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/222) ([scadu](https://github.com/scadu))
+* Update buildkite plugin plugin-linter to v4 [#224](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/224) ([renovate[bot]](https://github.com/apps/renovate))
+* Update go toolchain directive to v1.27.3 [#225](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/225) ([renovate[bot]](https://github.com/apps/renovate))
+
+## [v1.12.0](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/compare/v1.11.2...v1.12.0) (2026-10-09)
+
+### Added
+* Add `skip_on_no_changes` to emit unmatched steps with a `skip` reason instead of omitting them, so `depends_on` references to them still resolve [#192](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/192) ([Megh03](https://github.com/Megh03))
+
+### Fixed
+* Accept the array form and non-string values for step `agents` [#214](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/214) ([petetomasik](https://github.com/petetomasik))
+* Lowercase `uname -s` output before building the checksum lookup key [#198](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/198) ([nickv2002](https://github.com/nickv2002))
+
+### Changed
+* Restrict the release unblock step to allowed teams [#208](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/208) ([stephanieatte](https://github.com/stephanieatte))
+* Group Go updates across go.mod and tests/Dockerfile [#217](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/217) ([scadu](https://github.com/scadu))
+* Update module github.com/sirupsen/logrus to v1.10.2 [#205](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/205) ([renovate[bot]](https://github.com/apps/renovate))
+* Update module github.com/bmatcuk/doublestar/v4 to v4.10.2 [#211](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/211) ([renovate[bot]](https://github.com/apps/renovate))
+* Update go-toolchain [#218](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/218) ([renovate[bot]](https://github.com/apps/renovate))
+* Update goreleaser/goreleaser Docker tag to v2.18.3 [#219](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/219) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin artifacts to v1.11.0 [#212](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/212) [#216](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/216) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin aws-assume-role-with-web-identity to v1.8.0 [#215](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/215) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin secrets to v2.6.0 [#210](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/210) ([renovate[bot]](https://github.com/apps/renovate))
+* Update buildkite plugin ossf-scorecard to v1.1.0 [#209](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/pull/209) ([renovate[bot]](https://github.com/apps/renovate))
 
 ## [v1.11.2](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/compare/v1.11.1...v1.11.2) (2026-08-24)
 
