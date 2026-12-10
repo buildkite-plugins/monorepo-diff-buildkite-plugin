@@ -40,6 +40,20 @@ esac
 
 echo "New tag: ${TAG}"
 
+# The release pipeline lints README examples against the new tag, so they must
+# already reference it. Fail before tagging rather than after. Match the
+# linter, which reads every "monorepo-diff#<ref>:" key.
+STALE_REFS="$(grep -oE 'monorepo-diff#[^:[:space:]]*:' README.md | sed 's/:$//' | grep -vxF "monorepo-diff#${TAG}" | sort -u || true)"
+if [[ -n "${STALE_REFS}" ]] || ! grep -qF "monorepo-diff#${TAG}:" README.md; then
+  echo "Error: README.md examples must reference monorepo-diff#${TAG} before releasing."
+  if [[ -n "${STALE_REFS}" ]]; then
+    echo "Stale references found:"
+    echo "${STALE_REFS}"
+  fi
+  echo "Merge a release prep PR that bumps README.md (see CONTRIBUTING.md#releasing), then unblock the release on that main build."
+  exit 1
+fi
+
 if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
   echo "Error: Tag ${TAG} already exists at origin"
   exit 1
