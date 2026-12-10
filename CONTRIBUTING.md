@@ -23,6 +23,8 @@ To get started with development:
 
 All changes must be unit tested, and test coverage should meet the project's minimum threshold of 73%. Run `make test` to execute all tests and generate coverage reports before submitting a pull request.
 
+Changes to `hooks/` or `.buildkite/tag.sh` also need [bats](https://github.com/bats-core/bats-core) tests in `tests/`. Run them with `docker compose run --rm tests`. CI runs them in the **Plugin tests** step, and a failure there blocks releases.
+
 ## Formatting
 
 Please format all code with `gofmt` using the latest version of Go and ensure it passes `go vet`. Additionally, the plugin must be linted with the [buildkite-plugin-linter](https://github.com/buildkite-plugins/buildkite-plugin-linter).

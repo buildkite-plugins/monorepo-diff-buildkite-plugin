@@ -19,8 +19,8 @@ MOCKBIN
 }
 
 teardown() {
-  # Clean up the mock binary
-  rm -f "$PWD/monorepo-diff-buildkite-plugin"
+  # Clean up the mock binary and the version file the hook writes after a download
+  rm -f "$PWD/monorepo-diff-buildkite-plugin" "$PWD/monorepo-diff-buildkite-plugin.version"
 }
 
 @test "download=false with binary in PATH succeeds" {

@@ -57,6 +57,8 @@ readme() {
 }
 
 assert_not_tagged() {
+  # An empty or missing log would pass the grep below without tag.sh running.
+  assert_file_not_empty "$GIT_LOG"
   run grep -E '^(tag|push) ' "$GIT_LOG"
   assert_failure
 }
