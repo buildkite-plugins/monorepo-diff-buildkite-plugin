@@ -27,6 +27,11 @@ steps:
           workdir: /plugin
           mount-buildkite-agent: true
 
+  - label: ":shell: Plugin tests"
+    key: plugin_tests
+    plugins:
+      - plugin-tester#v2.0.0: ~
+
   - label: ":linux: Build"
     key: build
     command: make local
@@ -231,6 +236,7 @@ steps:
       - shellcheck
       - lint
       - test
+      - plugin_tests
       - build
       - security_scan
     allowed_teams:
