@@ -1,5 +1,5 @@
 # Stage 1: Build the Go plugin using Goreleaser
-FROM goreleaser/goreleaser:v2.20.5 AS go
+FROM goreleaser/goreleaser:v2.20.6 AS go
 
 WORKDIR /plugin
 
