@@ -2021,6 +2021,34 @@ func TestStepMatrixRoundTripsToYAML(t *testing.T) {
 	assert.Contains(t, yamlStr, "- windows")
 }
 
+func TestStepAttributeTypes(t *testing.T) {
+	data := []byte(`{
+		"Command": "echo test",
+		"artifacts": ["result.txt"],
+		"skip": "reserved",
+		"priority": 0,
+		"checkout": {"skip": false, "sparse": ["src", "tests"]},
+		"future_attribute": [9007199254740993, 0.25, "false", null, [], {}]
+	}`)
+	var step Step
+	if err := json.Unmarshal(data, &step); err != nil {
+		t.Fatal(err)
+	}
+	out, err := yaml.Marshal(step)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assert.YAMLEq(t, `
+command: echo test
+artifact_paths: [result.txt]
+priority: 0
+checkout:
+  skip: false
+  sparse: [src, tests]
+future_attribute: [9007199254740993, 0.25, "false", null, [], {}]
+`, string(out))
+}
+
 func TestStepIsValid_WithPluginsOnly(t *testing.T) {
 	step := Step{
 		Label:  "Build CDK image",

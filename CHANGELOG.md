@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+* Forward previously ignored command and trigger step attributes to Buildkite.
+
 ## [v1.13.0](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/compare/v1.12.1...v1.13.0) (2026-12-10)
 
 ### Changed

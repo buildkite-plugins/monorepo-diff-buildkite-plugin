@@ -159,6 +159,11 @@ The plugin validates all step configurations before uploading the pipeline. Inva
 
 When a file under `services/api/` changes, both the `npm test` command step and the `api-deploy` trigger step are generated as separate top-level steps.
 
+#### Additional step attributes
+
+Unrecognized step attributes are forwarded to Buildkite without validation.
+The plugin reserves `skip` for `skip_on_no_changes`.
+
 #### `matrix`
 
 A step's `config` can include a [build matrix](https://buildkite.com/docs/pipelines/configure/workflows/build-matrix) via the `matrix` attribute. It is passed through untouched to the generated pipeline step.

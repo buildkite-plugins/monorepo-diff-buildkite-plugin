@@ -2607,3 +2607,49 @@ func TestGeneratePipelineWithAgentsFormats(t *testing.T) {
 
 	validatePipelineWithAgent(t, pipeline.Name())
 }
+
+func TestGeneratePipelineWithAdditionalStepAttributes(t *testing.T) {
+	plugin, err := initializePlugin(`[{
+		"monorepo-diff#test": {
+			"watch": [
+				{"path": "src/**", "config": [
+					{"command": "echo test", "cancel_on_build_failing": true, "timeout_in_minutes": 30},
+					{"command": "echo test", "cancel_on_build_failing": false, "timeout_in_minutes": 30},
+					{"command": "echo test", "cancel_on_build_failing": true, "timeout_in_minutes": 30}
+				]},
+				{"default": {"trigger": "downstream", "parallelism": 2,
+					"build": {"branch": "main", "commit": "HEAD", "message": "test"}}}
+			]
+		}
+	}]`)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		file string
+		want string
+	}{
+		{"src/main.go", `steps:
+  - command: echo test
+    cancel_on_build_failing: true
+    timeout_in_minutes: 30
+  - command: echo test
+    cancel_on_build_failing: false
+    timeout_in_minutes: 30`},
+		{"docs/setup.md", `steps:
+  - trigger: downstream
+    build: {branch: main, commit: HEAD, message: test}
+    parallelism: 2`},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			steps, err := stepsToTrigger([]string{tc.file}, plugin.Watch, false)
+			require.NoError(t, err)
+			pipeline, _, err := generatePipeline(steps, plugin)
+			require.NoError(t, err)
+			defer os.Remove(pipeline.Name())
+			got, err := os.ReadFile(pipeline.Name())
+			require.NoError(t, err)
+			assert.YAMLEq(t, tc.want, string(got))
+			validatePipelineWithAgent(t, pipeline.Name())
+		})
+	}
+}

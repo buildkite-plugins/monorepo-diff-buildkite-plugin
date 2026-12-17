@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"reflect"
 	"strings"
 
 	log "github.com/sirupsen/logrus"
+	"gopkg.in/yaml.v3"
 )
 
 const pluginName = "monorepo-diff"
@@ -113,6 +115,29 @@ type Step struct {
 	Steps                  []Step                   `yaml:"steps,omitempty"`
 	AllowDependencyFailure bool                     `json:"allow_dependency_failure,omitempty" yaml:"allow_dependency_failure,omitempty"`
 	Matrix                 interface{}              `yaml:"matrix,omitempty"`
+	AdditionalAttributes   map[string]yaml.Node     `json:"-" yaml:",inline"`
+}
+
+var knownStepAttributes = collectStepAttributes()
+
+// Reserve both the names consumed by encoding/json and the keys emitted by
+// yaml, including the plugin-managed skip field. Inline keys must not collide
+// with struct fields, even when those fields are omitted from the output.
+func collectStepAttributes() map[string]bool {
+	names := map[string]bool{"artifacts": true} // Legacy alias for artifact_paths.
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[Step]()) {
+		for _, format := range []string{"json", "yaml"} {
+			name, options, _ := strings.Cut(field.Tag.Get(format), ",")
+			if name == "-" || options == "inline" {
+				continue
+			}
+			if name == "" {
+				name = field.Name
+			}
+			names[strings.ToLower(name)] = true
+		}
+	}
+	return names
 }
 
 // isValid checks if a step has required fields (command, trigger, or group with steps)
@@ -192,6 +217,22 @@ func (step *Step) UnmarshalJSON(data []byte) error {
 			return err
 		}
 		step.ArtifactPaths = temp.Artifacts
+	}
+
+	for name, raw := range fieldCheck {
+		if knownStepAttributes[strings.ToLower(name)] {
+			continue
+		}
+		// JSON values are valid YAML. Keep their scalar types and numeric
+		// precision without converting numbers to float64 or quoting them.
+		var doc yaml.Node
+		if err := yaml.Unmarshal(raw, &doc); err != nil {
+			return fmt.Errorf("decoding step attribute %q: %w", name, err)
+		}
+		if step.AdditionalAttributes == nil {
+			step.AdditionalAttributes = make(map[string]yaml.Node)
+		}
+		step.AdditionalAttributes[name] = *doc.Content[0]
 	}
 
 	return nil
