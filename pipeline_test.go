@@ -1207,6 +1207,24 @@ func TestStepsToTriggerSkipOnNoChanges(t *testing.T) {
 	}
 }
 
+func TestStepKeyAliasesResolveSkipPlaceholders(t *testing.T) {
+	for _, alias := range []string{"id", "identifier"} {
+		t.Run(alias, func(t *testing.T) {
+			plugin, err := initializePlugin(fmt.Sprintf(`[{"monorepo-diff#test": {
+				"skip_on_no_changes": true,
+				"watch": [
+					{"path": "foo", "config": {"key": "tests", "command": "echo foo"}},
+					{"path": "bar", "config": {"%s": "tests", "command": "echo bar"}}
+				]
+			}}]`, alias))
+			require.NoError(t, err)
+			steps, err := stepsToTrigger([]string{"bar"}, plugin.Watch, plugin.SkipOnNoChanges)
+			require.NoError(t, err)
+			assert.Equal(t, []Step{{Key: "tests", Command: "echo bar"}}, steps)
+		})
+	}
+}
+
 // TestSkipOnNoChangesInvariants asserts properties that must hold for every
 // config, rather than for hand-picked cases. Enabling skip_on_no_changes must
 // not introduce a duplicate key (Buildkite rejects the upload), must not drop a
@@ -2221,6 +2239,45 @@ func TestGeneratePipelineAllowDependencyFailureFalseOmitted(t *testing.T) {
 	assert.NotContains(t, output, "allow_dependency_failure", "allow_dependency_failure: false should be omitted from output")
 }
 
+func TestGeneratePipelineWithAdditionalGroupAttributes(t *testing.T) {
+	var steps []Step
+	err := json.Unmarshal([]byte(`[
+		{"group": "Checks", "name": "Unit", "steps": [
+			{"command": "test", "timeout_in_minutes": 10}
+		]},
+		{"group": "Checks", "name": "Integration", "steps": [
+			{"command": "test", "timeout_in_minutes": 10}
+		]},
+		{"group": "Deploy", "command": "deploy", "cancel_on_build_failing": true}
+	]`), &steps)
+	require.NoError(t, err)
+
+	tmp, hasPipeline, err := generatePipeline(dedupSteps(steps), Plugin{})
+	require.NoError(t, err)
+	require.True(t, hasPipeline)
+	defer os.Remove(tmp.Name())
+
+	content, err := os.ReadFile(tmp.Name())
+	require.NoError(t, err)
+	assert.YAMLEq(t, `steps:
+  - group: Checks
+    name: Unit
+    steps:
+      - command: test
+        timeout_in_minutes: 10
+  - group: Checks
+    name: Integration
+    steps:
+      - command: test
+        timeout_in_minutes: 10
+  - group: Deploy
+    steps:
+      - command: deploy
+        cancel_on_build_failing: true`, string(content))
+
+	validatePipelineWithAgent(t, tmp.Name())
+}
+
 func TestGeneratePipelineGroupAttributesNotDuplicatedOnNestedStep(t *testing.T) {
 	// When Steps is nil, the step itself becomes the single nested step.
 	// Group-level attributes must not also appear on that nested step.
@@ -2606,4 +2663,50 @@ func TestGeneratePipelineWithAgentsFormats(t *testing.T) {
 	assert.Contains(t, string(got), `account: "123456789012"`)
 
 	validatePipelineWithAgent(t, pipeline.Name())
+}
+
+func TestGeneratePipelineWithAdditionalStepAttributes(t *testing.T) {
+	plugin, err := initializePlugin(`[{
+		"monorepo-diff#test": {
+			"watch": [
+				{"path": "src/**", "config": [
+					{"command": "echo test", "cancel_on_build_failing": true, "timeout_in_minutes": 30},
+					{"command": "echo test", "cancel_on_build_failing": false, "timeout_in_minutes": 30},
+					{"command": "echo test", "cancel_on_build_failing": true, "timeout_in_minutes": 30}
+				]},
+				{"default": {"trigger": "downstream", "parallelism": 2,
+					"build": {"branch": "main", "commit": "HEAD", "message": "test"}}}
+			]
+		}
+	}]`)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		file string
+		want string
+	}{
+		{"src/main.go", `steps:
+  - command: echo test
+    cancel_on_build_failing: true
+    timeout_in_minutes: 30
+  - command: echo test
+    cancel_on_build_failing: false
+    timeout_in_minutes: 30`},
+		{"docs/setup.md", `steps:
+  - trigger: downstream
+    build: {branch: main, commit: HEAD, message: test}
+    parallelism: 2`},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			steps, err := stepsToTrigger([]string{tc.file}, plugin.Watch, false)
+			require.NoError(t, err)
+			pipeline, _, err := generatePipeline(steps, plugin)
+			require.NoError(t, err)
+			defer os.Remove(pipeline.Name())
+			got, err := os.ReadFile(pipeline.Name())
+			require.NoError(t, err)
+			assert.YAMLEq(t, tc.want, string(got))
+			validatePipelineWithAgent(t, pipeline.Name())
+		})
+	}
 }

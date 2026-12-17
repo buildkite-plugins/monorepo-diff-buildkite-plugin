@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"reflect"
 	"strings"
 
 	log "github.com/sirupsen/logrus"
+	"gopkg.in/yaml.v3"
 )
 
 const pluginName = "monorepo-diff"
@@ -50,14 +52,15 @@ type WatchConfig struct {
 }
 
 type Group struct {
-	Label                  string       `yaml:"group"`
-	Key                    string       `yaml:"key,omitempty"`
-	Steps                  []Step       `yaml:"steps"`
-	DependsOn              interface{}  `yaml:"depends_on,omitempty"`
-	Condition              string       `yaml:"if,omitempty"`
-	Notify                 []StepNotify `yaml:"notify,omitempty"`
-	AllowDependencyFailure bool         `yaml:"allow_dependency_failure,omitempty"`
-	Skip                   interface{}  `yaml:"skip,omitempty"`
+	Label                  string               `yaml:"group"`
+	Key                    string               `yaml:"key,omitempty"`
+	Steps                  []Step               `yaml:"steps"`
+	DependsOn              interface{}          `yaml:"depends_on,omitempty"`
+	Condition              string               `yaml:"if,omitempty"`
+	Notify                 []StepNotify         `yaml:"notify,omitempty"`
+	AllowDependencyFailure bool                 `yaml:"allow_dependency_failure,omitempty"`
+	Skip                   interface{}          `yaml:"skip,omitempty"`
+	AdditionalAttributes   map[string]yaml.Node `yaml:",inline"`
 }
 
 // GithubStatusNotification is notification config for github_commit_status
@@ -113,6 +116,33 @@ type Step struct {
 	Steps                  []Step                   `yaml:"steps,omitempty"`
 	AllowDependencyFailure bool                     `json:"allow_dependency_failure,omitempty" yaml:"allow_dependency_failure,omitempty"`
 	Matrix                 interface{}              `yaml:"matrix,omitempty"`
+	AdditionalAttributes   map[string]yaml.Node     `json:"-" yaml:",inline"`
+}
+
+var knownStepAttributes = collectStepAttributes()
+
+// Reserve both the names consumed by encoding/json and the keys emitted by
+// yaml, including the plugin-managed skip field. Inline keys must not collide
+// with struct fields, even when those fields are omitted from the output.
+func collectStepAttributes() map[string]bool {
+	names := map[string]bool{
+		"artifacts":  true, // Legacy alias for artifact_paths.
+		"id":         true, // Alias for key.
+		"identifier": true, // Alias for key.
+	}
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[Step]()) {
+		for _, format := range []string{"json", "yaml"} {
+			name, options, _ := strings.Cut(field.Tag.Get(format), ",")
+			if name == "-" || options == "inline" {
+				continue
+			}
+			if name == "" {
+				name = field.Name
+			}
+			names[strings.ToLower(name)] = true
+		}
+	}
+	return names
 }
 
 // isValid checks if a step has required fields (command, trigger, or group with steps)
@@ -194,6 +224,49 @@ func (step *Step) UnmarshalJSON(data []byte) error {
 		step.ArtifactPaths = temp.Artifacts
 	}
 
+	if err := step.resolveKeyAliases(fieldCheck); err != nil {
+		return err
+	}
+
+	for name, raw := range fieldCheck {
+		if knownStepAttributes[strings.ToLower(name)] {
+			continue
+		}
+		// JSON values are valid YAML. Keep their scalar types and numeric
+		// precision without converting numbers to float64 or quoting them.
+		var doc yaml.Node
+		if err := yaml.Unmarshal(raw, &doc); err != nil {
+			return fmt.Errorf("decoding step attribute %q: %w", name, err)
+		}
+		if step.AdditionalAttributes == nil {
+			step.AdditionalAttributes = make(map[string]yaml.Node)
+		}
+		step.AdditionalAttributes[name] = *doc.Content[0]
+	}
+
+	return nil
+}
+
+// resolveKeyAliases gives skip placeholders and matching steps the same key
+// regardless of which alias the watch config uses.
+func (step *Step) resolveKeyAliases(fields map[string]json.RawMessage) error {
+	hasKey := false
+	for name, raw := range fields {
+		lower := strings.ToLower(name)
+		if lower != "key" && lower != "id" && lower != "identifier" {
+			continue
+		}
+		if hasKey {
+			return errors.New("specify only one of 'key', 'id', or 'identifier' per step")
+		}
+		hasKey = true
+		if lower == "key" {
+			continue // Already decoded by encoding/json.
+		}
+		if err := json.Unmarshal(raw, &step.Key); err != nil {
+			return fmt.Errorf("decoding step key %q: %w", name, err)
+		}
+	}
 	return nil
 }
 

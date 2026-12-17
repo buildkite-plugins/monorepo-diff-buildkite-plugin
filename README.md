@@ -105,6 +105,8 @@ This is a sub-section that provides configuration for running commands or trigge
 
 The plugin validates all step configurations before uploading the pipeline. Invalid steps are automatically skipped with a warning logged to the build output.
 
+Use only one of `key`, `id`, or `identifier` per step.
+
 **A valid step must have:**
 - A `command` or `commands` field (for command steps), OR
 - A `trigger` field (for trigger steps), OR
@@ -158,6 +160,14 @@ The plugin validates all step configurations before uploading the pipeline. Inva
 ```
 
 When a file under `services/api/` changes, both the `npm test` command step and the `api-deploy` trigger step are generated as separate top-level steps.
+
+#### Additional step attributes
+
+Unrecognized step attributes are forwarded to Buildkite without validation.
+The plugin reserves `skip` for `skip_on_no_changes`.
+
+For groups with explicit `steps`, additional attributes remain on the group.
+For shorthand groups, they are forwarded to the generated child step.
 
 #### `matrix`
 

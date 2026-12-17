@@ -2021,6 +2021,46 @@ func TestStepMatrixRoundTripsToYAML(t *testing.T) {
 	assert.Contains(t, yamlStr, "- windows")
 }
 
+func TestStepRejectsConflictingKeys(t *testing.T) {
+	for _, data := range []string{
+		`{"key":"first","id":"second"}`,
+		`{"key":"first","identifier":"second"}`,
+		`{"id":"first","identifier":"second"}`,
+		`{"Key":"first","id":"second"}`,
+	} {
+		var step Step
+		assert.ErrorContains(t, json.Unmarshal([]byte(data), &step), "only one of", data)
+	}
+}
+
+func TestStepAttributeTypes(t *testing.T) {
+	data := []byte(`{
+		"Command": "echo test",
+		"artifacts": ["result.txt"],
+		"skip": "reserved",
+		"priority": 0,
+		"checkout": {"skip": false, "sparse": ["src", "tests"]},
+		"future_attribute": [9007199254740993, 0.25, "false", null, [], {}]
+	}`)
+	var step Step
+	if err := json.Unmarshal(data, &step); err != nil {
+		t.Fatal(err)
+	}
+	out, err := yaml.Marshal(step)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assert.YAMLEq(t, `
+command: echo test
+artifact_paths: [result.txt]
+priority: 0
+checkout:
+  skip: false
+  sparse: [src, tests]
+future_attribute: [9007199254740993, 0.25, "false", null, [], {}]
+`, string(out))
+}
+
 func TestStepIsValid_WithPluginsOnly(t *testing.T) {
 	step := Step{
 		Label:  "Build CDK image",
