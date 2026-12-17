@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 * Forward previously ignored command and trigger step attributes to Buildkite.
+* Normalize `id` and `identifier` to `key` for step matching. Specifying multiple key aliases on a step now returns an error.
 
 ## [v1.13.0](https://github.com/buildkite-plugins/monorepo-diff-buildkite-plugin/compare/v1.12.1...v1.13.0) (2026-12-10)
 

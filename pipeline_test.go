@@ -1207,6 +1207,24 @@ func TestStepsToTriggerSkipOnNoChanges(t *testing.T) {
 	}
 }
 
+func TestStepKeyAliasesResolveSkipPlaceholders(t *testing.T) {
+	for _, alias := range []string{"id", "identifier"} {
+		t.Run(alias, func(t *testing.T) {
+			plugin, err := initializePlugin(fmt.Sprintf(`[{"monorepo-diff#test": {
+				"skip_on_no_changes": true,
+				"watch": [
+					{"path": "foo", "config": {"key": "tests", "command": "echo foo"}},
+					{"path": "bar", "config": {"%s": "tests", "command": "echo bar"}}
+				]
+			}}]`, alias))
+			require.NoError(t, err)
+			steps, err := stepsToTrigger([]string{"bar"}, plugin.Watch, plugin.SkipOnNoChanges)
+			require.NoError(t, err)
+			assert.Equal(t, []Step{{Key: "tests", Command: "echo bar"}}, steps)
+		})
+	}
+}
+
 // TestSkipOnNoChangesInvariants asserts properties that must hold for every
 // config, rather than for hand-picked cases. Enabling skip_on_no_changes must
 // not introduce a duplicate key (Buildkite rejects the upload), must not drop a

@@ -124,7 +124,11 @@ var knownStepAttributes = collectStepAttributes()
 // yaml, including the plugin-managed skip field. Inline keys must not collide
 // with struct fields, even when those fields are omitted from the output.
 func collectStepAttributes() map[string]bool {
-	names := map[string]bool{"artifacts": true} // Legacy alias for artifact_paths.
+	names := map[string]bool{
+		"artifacts":  true, // Legacy alias for artifact_paths.
+		"id":         true, // Alias for key.
+		"identifier": true, // Alias for key.
+	}
 	for _, field := range reflect.VisibleFields(reflect.TypeFor[Step]()) {
 		for _, format := range []string{"json", "yaml"} {
 			name, options, _ := strings.Cut(field.Tag.Get(format), ",")
@@ -219,6 +223,10 @@ func (step *Step) UnmarshalJSON(data []byte) error {
 		step.ArtifactPaths = temp.Artifacts
 	}
 
+	if err := step.resolveKeyAliases(fieldCheck); err != nil {
+		return err
+	}
+
 	for name, raw := range fieldCheck {
 		if knownStepAttributes[strings.ToLower(name)] {
 			continue
@@ -235,6 +243,29 @@ func (step *Step) UnmarshalJSON(data []byte) error {
 		step.AdditionalAttributes[name] = *doc.Content[0]
 	}
 
+	return nil
+}
+
+// resolveKeyAliases gives skip placeholders and matching steps the same key
+// regardless of which alias the watch config uses.
+func (step *Step) resolveKeyAliases(fields map[string]json.RawMessage) error {
+	hasKey := false
+	for name, raw := range fields {
+		lower := strings.ToLower(name)
+		if lower != "key" && lower != "id" && lower != "identifier" {
+			continue
+		}
+		if hasKey {
+			return errors.New("specify only one of 'key', 'id', or 'identifier' per step")
+		}
+		hasKey = true
+		if lower == "key" {
+			continue // Already decoded by encoding/json.
+		}
+		if err := json.Unmarshal(raw, &step.Key); err != nil {
+			return fmt.Errorf("decoding step key %q: %w", name, err)
+		}
+	}
 	return nil
 }
 

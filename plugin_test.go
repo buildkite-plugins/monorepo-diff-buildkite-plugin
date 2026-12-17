@@ -2021,6 +2021,18 @@ func TestStepMatrixRoundTripsToYAML(t *testing.T) {
 	assert.Contains(t, yamlStr, "- windows")
 }
 
+func TestStepRejectsConflictingKeys(t *testing.T) {
+	for _, data := range []string{
+		`{"key":"first","id":"second"}`,
+		`{"key":"first","identifier":"second"}`,
+		`{"id":"first","identifier":"second"}`,
+		`{"Key":"first","id":"second"}`,
+	} {
+		var step Step
+		assert.ErrorContains(t, json.Unmarshal([]byte(data), &step), "only one of", data)
+	}
+}
+
 func TestStepAttributeTypes(t *testing.T) {
 	data := []byte(`{
 		"Command": "echo test",
