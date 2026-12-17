@@ -219,7 +219,12 @@ func (plugin *Plugin) UnmarshalJSON(data []byte) error {
 		Interpolation: true,
 	}
 
-	if err := json.Unmarshal(data, def); err != nil {
+	// Preserve numeric values when decoding the plugin configuration.
+	// Otherwise, large integers can lose precision before individual
+	// steps are decoded.
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if err := dec.Decode(def); err != nil {
 		return err
 	}
 
