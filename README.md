@@ -166,6 +166,9 @@ When a file under `services/api/` changes, both the `npm test` command step and 
 Unrecognized step attributes are forwarded to Buildkite without validation.
 The plugin reserves `skip` for `skip_on_no_changes`.
 
+For groups with explicit `steps`, additional attributes remain on the group.
+For shorthand groups, they are forwarded to the generated child step.
+
 #### `matrix`
 
 A step's `config` can include a [build matrix](https://buildkite.com/docs/pipelines/configure/workflows/build-matrix) via the `matrix` attribute. It is passed through untouched to the generated pipeline step.

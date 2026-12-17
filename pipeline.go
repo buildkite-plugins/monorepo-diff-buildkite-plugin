@@ -70,9 +70,13 @@ func (s Step) MarshalYAML() (interface{}, error) {
 	s.AllowDependencyFailure = false
 	s.Skip = nil
 
+	// With explicit steps, additional attributes describe the group. In the
+	// shorthand form they stay on the action wrapped by the group.
+	var groupAttributes map[string]yaml.Node
 	stps := []Step{s}
 	if s.Steps != nil {
 		stps = s.Steps
+		groupAttributes = s.AdditionalAttributes
 	}
 	return Group{
 		Label:                  label,
@@ -83,6 +87,7 @@ func (s Step) MarshalYAML() (interface{}, error) {
 		Notify:                 notify,
 		AllowDependencyFailure: allowDependencyFailure,
 		Skip:                   skip,
+		AdditionalAttributes:   groupAttributes,
 	}, nil
 }
 

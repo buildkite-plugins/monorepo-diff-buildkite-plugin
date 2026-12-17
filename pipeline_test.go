@@ -2239,6 +2239,45 @@ func TestGeneratePipelineAllowDependencyFailureFalseOmitted(t *testing.T) {
 	assert.NotContains(t, output, "allow_dependency_failure", "allow_dependency_failure: false should be omitted from output")
 }
 
+func TestGeneratePipelineWithAdditionalGroupAttributes(t *testing.T) {
+	var steps []Step
+	err := json.Unmarshal([]byte(`[
+		{"group": "Checks", "name": "Unit", "steps": [
+			{"command": "test", "timeout_in_minutes": 10}
+		]},
+		{"group": "Checks", "name": "Integration", "steps": [
+			{"command": "test", "timeout_in_minutes": 10}
+		]},
+		{"group": "Deploy", "command": "deploy", "cancel_on_build_failing": true}
+	]`), &steps)
+	require.NoError(t, err)
+
+	tmp, hasPipeline, err := generatePipeline(dedupSteps(steps), Plugin{})
+	require.NoError(t, err)
+	require.True(t, hasPipeline)
+	defer os.Remove(tmp.Name())
+
+	content, err := os.ReadFile(tmp.Name())
+	require.NoError(t, err)
+	assert.YAMLEq(t, `steps:
+  - group: Checks
+    name: Unit
+    steps:
+      - command: test
+        timeout_in_minutes: 10
+  - group: Checks
+    name: Integration
+    steps:
+      - command: test
+        timeout_in_minutes: 10
+  - group: Deploy
+    steps:
+      - command: deploy
+        cancel_on_build_failing: true`, string(content))
+
+	validatePipelineWithAgent(t, tmp.Name())
+}
+
 func TestGeneratePipelineGroupAttributesNotDuplicatedOnNestedStep(t *testing.T) {
 	// When Steps is nil, the step itself becomes the single nested step.
 	// Group-level attributes must not also appear on that nested step.

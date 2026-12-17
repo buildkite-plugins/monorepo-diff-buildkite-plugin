@@ -52,14 +52,15 @@ type WatchConfig struct {
 }
 
 type Group struct {
-	Label                  string       `yaml:"group"`
-	Key                    string       `yaml:"key,omitempty"`
-	Steps                  []Step       `yaml:"steps"`
-	DependsOn              interface{}  `yaml:"depends_on,omitempty"`
-	Condition              string       `yaml:"if,omitempty"`
-	Notify                 []StepNotify `yaml:"notify,omitempty"`
-	AllowDependencyFailure bool         `yaml:"allow_dependency_failure,omitempty"`
-	Skip                   interface{}  `yaml:"skip,omitempty"`
+	Label                  string               `yaml:"group"`
+	Key                    string               `yaml:"key,omitempty"`
+	Steps                  []Step               `yaml:"steps"`
+	DependsOn              interface{}          `yaml:"depends_on,omitempty"`
+	Condition              string               `yaml:"if,omitempty"`
+	Notify                 []StepNotify         `yaml:"notify,omitempty"`
+	AllowDependencyFailure bool                 `yaml:"allow_dependency_failure,omitempty"`
+	Skip                   interface{}          `yaml:"skip,omitempty"`
+	AdditionalAttributes   map[string]yaml.Node `yaml:",inline"`
 }
 
 // GithubStatusNotification is notification config for github_commit_status
