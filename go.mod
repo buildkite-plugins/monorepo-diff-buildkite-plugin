@@ -5,7 +5,7 @@ go 1.25
 toolchain go1.27.5
 
 require (
-	github.com/bmatcuk/doublestar/v4 v4.10.7
+	github.com/bmatcuk/doublestar/v4 v4.10.9
 	github.com/buildkite/bintest/v3 v3.3.0
 	github.com/dlclark/regexp2/v2 v2.14.0
 	github.com/google/go-cmp v0.7.0
